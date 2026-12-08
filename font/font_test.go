@@ -117,6 +117,25 @@ func TestMaxpAndHmtx(t *testing.T) {
 	tu.Assert(t, hmtx.Advance(11) == 0)
 }
 
+// A metrics header may claim more long metrics than the font has glyphs.
+// Such fonts exist in the wild; loading them must not panic.
+func TestHVtmxMoreLongMetricsThanGlyphs(t *testing.T) {
+	hhea := make([]byte, 36)
+	hhea[1] = 1  // version 1.0
+	hhea[35] = 3 // numberOfLongMetrics
+	hmtx := []byte{
+		0, 1, 0, 0,
+		0, 2, 0, 0,
+		0, 3, 0, 0,
+	}
+	_, metrics, err := loadHVtmx(hhea, hmtx, 2)
+	tu.AssertNoErr(t, err)
+	tu.Assert(t, len(metrics.Metrics) == 2)
+	tu.Assert(t, len(metrics.LeftSideBearings) == 0)
+	tu.Assert(t, metrics.Advance(0) == 1)
+	tu.Assert(t, metrics.Advance(1) == 2)
+}
+
 func TestLoadCFF2(t *testing.T) {
 	ld := readFontFile(t, "common/NotoSansCJKjp-VF.otf")
 

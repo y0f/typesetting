@@ -561,7 +561,11 @@ func loadHVtmx(hheaRaw, htmxRaw []byte, numGlyphs int) (*tables.Hhea, tables.Hmt
 		return nil, tables.Hmtx{}, err
 	}
 
-	hmtx, _, err := tables.ParseHmtx(htmxRaw, int(hhea.NumOfLongMetrics), numGlyphs-int(hhea.NumOfLongMetrics))
+	// Some fonts in the wild claim more long metrics than they have glyphs:
+	// clamp like HarfBuzz and FreeType do, instead of asking for a negative
+	// number of side bearings.
+	longMetrics := min(int(hhea.NumOfLongMetrics), numGlyphs)
+	hmtx, _, err := tables.ParseHmtx(htmxRaw, longMetrics, numGlyphs-longMetrics)
 	if err != nil {
 		return nil, tables.Hmtx{}, err
 	}
